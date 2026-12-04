@@ -14,6 +14,8 @@ def get_dashboard_stats(db: Session, user):
 
     if user.role not in (UserRole.SENIOR_OFFICER, UserRole.ADMIN):
         filters.append(Inspection.inspector_id == user.id)
+    elif user.role == UserRole.SENIOR_OFFICER:
+        filters.append(Inspection.review_status != ReviewStatus.NOT_REVIEWED)
 
     def count_records(*extra_filters):
         statement = (
@@ -92,7 +94,8 @@ def get_reports_analytics(db: Session, user, range_label: str, category: str):
 
     if user.role not in (UserRole.SENIOR_OFFICER, UserRole.ADMIN):
         filters.append(Inspection.inspector_id == user.id)
-
+    elif user.role == UserRole.SENIOR_OFFICER:
+        filters.append(Inspection.review_status != ReviewStatus.NOT_REVIEWED)
     statement = (
         select(Inspection)
         .where(*filters)
@@ -142,14 +145,15 @@ def get_reports_analytics(db: Session, user, range_label: str, category: str):
                 daily_counts[record_date]["issues"] += 1
 
     screening_rate = (
-        round((pass_count / total) * 100, 1)
-        if total else 0
+        f"{round((pass_count / total) * 100, 1)}%"
+    if pass_count > 0
+    else None
     )
 
     return {
         "summary": {
             "totalAudited": total,
-            "complianceRate": f"{screening_rate}%",
+            "complianceRate": screening_rate,
             "criticalInfractions": issue_count,
             "potentialIssueCount": issue_count,
             "manualReviewCount": manual_count,
@@ -158,29 +162,27 @@ def get_reports_analytics(db: Session, user, range_label: str, category: str):
         },
         "trends": list(daily_counts.values()),
         "statusBreakdown": [
-            {
-                "name": "Pass",
-                "value": pass_count,
-                "color": "#16A34A",
-            },
-            {
-                "name": "Potential Issue",
-                "value": issue_count,
-                "color": "#DC2626",
-            },
-            {
-                "name": "Manual Review",
-                "value": manual_count,
-                "color": "#D97706",
-            },
-        ],
-        "categories": [
-            {
-                "category": "Uncategorized",
-                "inspected": total,
-                "violations": issue_count,
-            }
-        ],
+    item
+    for item in [
+        {
+            "name": "Pass",
+            "value": pass_count,
+            "color": "#16A34A",
+        },
+        {
+            "name": "Potential Issue",
+            "value": issue_count,
+            "color": "#DC2626",
+        },
+        {
+            "name": "Manual Review",
+            "value": manual_count,
+            "color": "#D97706",
+        },
+    ]
+    if item["value"] > 0
+],
+        "categories": [],
         "categoryFilterSupported": False,
     }
 

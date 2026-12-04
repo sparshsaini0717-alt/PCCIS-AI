@@ -4,6 +4,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -14,11 +15,7 @@ from app.services.review_service import (
     ReviewInspectionNotFound,
     ReviewPermissionError,
 )
-
 from app.services.dashboard_service import get_reports_analytics
-
-from fastapi.responses import StreamingResponse
-
 from app.services.pdf_report_service import (
     InvalidPDFReport,
     PDFDependencyUnavailable,
@@ -103,16 +100,19 @@ def download_inspection_report_pdf(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=str(exc),
         ) from None
+
     except PDFDependencyUnavailable:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="PDF reporting is unavailable because its rendering dependency is missing.",
         ) from None
+
     except (InvalidPDFReport, PDFGenerationFailed):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Could not generate the inspection report PDF.",
         ) from None
+
 
 @router.get(
     "/reports",
@@ -122,6 +122,7 @@ def read_reports_analytics(
     current_user: CurrentUser,
     db: DbSession,
     range: str = "Last 30 Days",
+    category: str = "All",
 ):
     allowed_ranges = {
         "Last 7 Days",
@@ -140,4 +141,6 @@ def read_reports_analytics(
         db,
         current_user,
         range,
+        category,
     )
+

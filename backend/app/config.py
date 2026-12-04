@@ -52,6 +52,12 @@ class Settings:
     )
 
     # OCR configuration
+    # False = Try PaddleOCR first, then fall back to Tesseract.
+    # True = Use PaddleOCR only.
+    paddleocr_only: bool = False
+
+    enable_groq_extraction: bool = False
+
     # None means pytesseract will search for Tesseract through system PATH.
     tesseract_cmd: str | None = None
 
@@ -336,7 +342,12 @@ def load_settings() -> Settings:
         preprocessing=preprocessing,
 
         # OCR: use configured executable or system PATH.
-        tesseract_cmd=os.getenv("TESSERACT_CMD") or None,
+        # OCR configuration.
+paddleocr_only=_env_bool(
+    "PADDLEOCR_ONLY",
+    False,
+),
+tesseract_cmd=os.getenv("TESSERACT_CMD") or None,
     )
 
 
