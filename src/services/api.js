@@ -3,9 +3,9 @@ import axios from 'axios';
 // Get base URL with fallback hierarchy: localStorage override -> env variable -> default localhost
 export const getApiBaseUrl = () => {
   return (
-    localStorage.getItem('pccis_api_base_url') ||
     import.meta.env.VITE_API_URL ||
-    'http://127.0.0.1:8000'
+    localStorage.getItem('pccis_api_base_url') ||
+    'https://pccis-ai.onrender.com'
   );
 };
 
